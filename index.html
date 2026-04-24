@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gestión del Centro Escolar</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #ffffff;
+    --bg-sec: #f7f6f3;
+    --bg-ter: #f0efe9;
+    --text: #1a1a18;
+    --text-sec: #5f5e5a;
+    --text-ter: #888780;
+    --border: rgba(0,0,0,0.12);
+    --border-med: rgba(0,0,0,0.22);
+    --blue-bg: #e6f1fb;
+    --blue-text: #0c447c;
+    --blue-border: #378add;
+    --green-bg: #eaf3de;
+    --green-text: #3b6d11;
+    --amber-bg: #faeeda;
+    --amber-text: #854f0b;
+    --red-bg: #fcebeb;
+    --red-text: #a32d2d;
+    --teal-bg: #e1f5ee;
+    --teal-text: #0f6e56;
+    --radius: 10px;
+    --radius-lg: 14px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1c1a;
+      --bg-sec: #252522;
+      --bg-ter: #2c2c2a;
+      --text: #f0efe9;
+      --text-sec: #b4b2a9;
+      --text-ter: #888780;
+      --border: rgba(255,255,255,0.1);
+      --border-med: rgba(255,255,255,0.2);
+      --blue-bg: #042c53;
+      --blue-text: #b5d4f4;
+      --blue-border: #185fa5;
+      --green-bg: #173404;
+      --green-text: #c0dd97;
+      --amber-bg: #412402;
+      --amber-text: #fac775;
+      --red-bg: #501313;
+      --red-text: #f7c1c1;
+      --teal-bg: #04342c;
+      --teal-text: #9fe1cb;
+    }
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg-ter);
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  header {
+    background: var(--bg);
+    border-bottom: 0.5px solid var(--border);
+    padding: 1.25rem 2rem;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  header svg { width: 28px; height: 28px; color: var(--blue-border); flex-shrink: 0; }
+  header h1 { font-size: 17px; font-weight: 500; color: var(--text); }
+  header span { font-size: 13px; color: var(--text-ter); margin-left: auto; }
+
+  nav {
+    background: var(--bg);
+    border-bottom: 0.5px solid var(--border);
+    padding: 0 2rem;
+    display: flex;
+    gap: 0;
+    overflow-x: auto;
+  }
+
+  nav button {
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 0.875rem 1.25rem;
+    font-size: 14px;
+    color: var(--text-sec);
+    cursor: pointer;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    transition: color 0.15s, border-color 0.15s;
+  }
+
+  nav button:hover { color: var(--text); }
+  nav button.active { color: var(--blue-border); border-bottom-color: var(--blue-border); font-weight: 500; }
+  nav button svg { width: 15px; height: 15px; }
+
+  main { max-width: 860px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+  .section { display: none; }
+  .section.active { display: block; }
+
+  .section-header {
+    margin-bottom: 1.5rem;
+  }
+  .section-header h2 { font-size: 20px; font-weight: 500; margin-bottom: 4px; }
+  .section-header p { font-size: 14px; color: var(--text-sec); }
+
+  .card {
+    background: var(--bg);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .card h3 { font-size: 15px; font-weight: 500; margin-bottom: 0.75rem; }
+
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.75rem; }
+
+  /* Calendario */
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    margin-bottom: 1rem;
+  }
+  .cal-day-name {
+    text-align: center;
+    font-size: 11px;
+    color: var(--text-ter);
+    font-weight: 500;
+    padding: 4px 0;
+  }
+  .cal-day {
+    aspect-ratio: 1;
+    border-radius: 6px;
+    border: 0.5px solid var(--border);
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 4px 2px 2px;
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--text-sec);
+    transition: background 0.1s;
+    position: relative;
+    min-height: 36px;
+  }
+  .cal-day:hover { background: var(--bg-sec); }
+  .cal-day.empty { background: transparent; border-color: transparent; cursor: default; }
+  .cal-day.today { border-color: var(--blue-border); color: var(--blue-border); font-weight: 500; }
+  .cal-day.festivo { background: var(--red-bg); border-color: transparent; }
+  .cal-day.festivo span.num { color: var(--red-text); }
+  .cal-day.evento { background: var(--blue-bg); border-color: transparent; }
+  .cal-day.evento span.num { color: var(--blue-text); }
+  .cal-day.reunion { background: var(--amber-bg); border-color: transparent; }
+  .cal-day.reunion span.num { color: var(--amber-text); }
+  .cal-day .dot { width: 4px; height: 4px; border-radius: 50%; margin-top: 2px; }
+
+  .cal-nav { display: flex; align-items: center; gap: 12px; margin-bottom: 1rem; }
+  .cal-nav button { background: var(--bg-sec); border: 0.5px solid var(--border); border-radius: 6px; padding: 4px 10px; cursor: pointer; color: var(--text-sec); font-size: 13px; }
+  .cal-nav button:hover { background: var(--bg-ter); }
+  .cal-nav h3 { font-size: 15px; font-weight: 500; flex: 1; text-align: center; }
+
+  .add-evento-form { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 1rem; align-items: flex-end; }
+  .add-evento-form input, .add-evento-form select {
+    background: var(--bg-sec);
+    border: 0.5px solid var(--border-med);
+    border-radius: 7px;
+    padding: 7px 10px;
+    font-size: 13px;
+    color: var(--text);
+    outline: none;
+  }
+  .add-evento-form input:focus, .add-evento-form select:focus { border-color: var(--blue-border); }
+  .add-evento-form button {
+    background: var(--blue-border);
+    color: #fff;
+    border: none;
+    border-radius: 7px;
+    padding: 7px 14px;
+    font-size: 13px;
+    cursor: pointer;
+    font-weight: 500;
+  }
+
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 1rem; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text-sec); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 3px; }
+
+  .event-list { list-style: none; }
+  .event-list li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 0.5px solid var(--border);
+    font-size: 13px;
+  }
+  .event-list li:last-child { border-bottom: none; }
+  .event-badge {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .badge-festivo { background: var(--red-bg); color: var(--red-text); }
+  .badge-evento { background: var(--blue-bg); color: var(--blue-text); }
+  .badge-reunion { background: var(--amber-bg); color: var(--amber-text); }
+  .event-list li button.del {
+    margin-left: auto;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--text-ter);
+    font-size: 14px;
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+  .event-list li button.del:hover { background: var(--red-bg); color: var(--red-text); }
+
+  /* Protocolos */
+  .protocol-card {
+    background: var(--bg);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    margin-bottom: 0.75rem;
+  }
+  .protocol-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 1rem 1.25rem;
+    cursor: pointer;
+    user-select: none;
+  }
+  .protocol-header:hover { background: var(--bg-sec); }
+  .protocol-icon {
+    width: 32px; height: 32px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .protocol-icon svg { width: 16px; height: 16px; }
+  .protocol-header h3 { font-size: 14px; font-weight: 500; flex: 1; }
+  .protocol-header .chevron { color: var(--text-ter); transition: transform 0.2s; font-size: 12px; }
+  .protocol-header.open .chevron { transform: rotate(180deg); }
+  .protocol-body { display: none; padding: 0 1.25rem 1.25rem; border-top: 0.5px solid var(--border); }
+  .protocol-body.open { display: block; }
+  .protocol-body ol { padding-left: 1.25rem; margin-top: 0.75rem; }
+  .protocol-body li { font-size: 13px; color: var(--text-sec); margin-bottom: 5px; line-height: 1.5; }
+  .protocol-body .nota {
+    margin-top: 0.75rem;
+    padding: 8px 12px;
+    border-radius: 7px;
+    font-size: 12px;
+    border-left: 3px solid;
+    border-radius: 0;
+  }
+  .nota-info { background: var(--blue-bg); color: var(--blue-text); border-color: var(--blue-border); }
+  .nota-warning { background: var(--amber-bg); color: var(--amber-text); border-color: #ef9f27; }
+
+  /* Incidencias */
+  .form-group { margin-bottom: 0.875rem; }
+  .form-group label { display: block; font-size: 13px; color: var(--text-sec); margin-bottom: 4px; font-weight: 500; }
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%;
+    background: var(--bg-sec);
+    border: 0.5px solid var(--border-med);
+    border-radius: 7px;
+    padding: 8px 12px;
+    font-size: 14px;
+    color: var(--text);
+    outline: none;
+    font-family: inherit;
+  }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+    border-color: var(--blue-border);
+    background: var(--bg);
+  }
+  .form-group textarea { resize: vertical; min-height: 80px; }
+  .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+
+  .btn-primary {
+    background: var(--blue-border);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 9px 20px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .btn-primary:hover { opacity: 0.9; }
+  .btn-secondary {
+    background: var(--bg-sec);
+    color: var(--text-sec);
+    border: 0.5px solid var(--border-med);
+    border-radius: 8px;
+    padding: 9px 20px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .btn-secondary:hover { background: var(--bg-ter); }
+
+  .incidencias-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .incidencias-table th {
+    text-align: left;
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-ter);
+    border-bottom: 0.5px solid var(--border);
+    white-space: nowrap;
+  }
+  .incidencias-table td {
+    padding: 10px 12px;
+    border-bottom: 0.5px solid var(--border);
+    color: var(--text-sec);
+    vertical-align: top;
+  }
+  .incidencias-table tr:last-child td { border-bottom: none; }
+  .status-badge {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-weight: 500;
+  }
+  .status-abierta { background: var(--amber-bg); color: var(--amber-text); }
+  .status-resuelta { background: var(--green-bg); color: var(--green-text); }
+  .status-derivada { background: var(--blue-bg); color: var(--blue-text); }
+  .severity-alta { color: var(--red-text); font-weight: 500; }
+  .severity-media { color: var(--amber-text); }
+  .severity-baja { color: var(--teal-text); }
+  .empty-state { text-align: center; padding: 2rem; color: var(--text-ter); font-size: 13px; }
+
+  /* Personal */
+  .turno-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .turno-header { text-align: center; font-size: 11px; color: var(--text-ter); font-weight: 500; padding: 4px; }
+  .turno-cell {
+    background: var(--bg-sec);
+    border-radius: 7px;
+    padding: 8px 6px;
+    min-height: 60px;
+    font-size: 11px;
+    color: var(--text-sec);
+    border: 0.5px solid var(--border);
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+  .turno-cell:hover { background: var(--bg-ter); }
+  .turno-cell .nombre { font-weight: 500; font-size: 12px; color: var(--text); margin-bottom: 2px; }
+  .turno-cell.libre { background: var(--bg); }
+  .turno-cell.guardia { border-color: var(--blue-border); background: var(--blue-bg); }
+  .turno-cell.guardia .nombre { color: var(--blue-text); }
+  .turno-cell.sustitucion { border-color: #ef9f27; background: var(--amber-bg); }
+  .turno-cell.sustitucion .nombre { color: var(--amber-text); }
+
+  .docente-list { list-style: none; }
+  .docente-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .docente-item:last-child { border-bottom: none; }
+  .avatar {
+    width: 34px; height: 34px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 500;
+    flex-shrink: 0;
+  }
+  .docente-info .nombre { font-size: 14px; font-weight: 500; }
+  .docente-info .cargo { font-size: 12px; color: var(--text-ter); }
+  .docente-status { margin-left: auto; font-size: 11px; padding: 2px 8px; border-radius: 4px; font-weight: 500; }
+
+  .tabs-inner { display: flex; gap: 6px; margin-bottom: 1.25rem; flex-wrap: wrap; }
+  .tab-btn {
+    background: var(--bg-sec);
+    border: 0.5px solid var(--border);
+    border-radius: 7px;
+    padding: 6px 14px;
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--text-sec);
+  }
+  .tab-btn.active { background: var(--blue-bg); color: var(--blue-text); border-color: var(--blue-border); font-weight: 500; }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--text);
+    color: var(--bg);
+    padding: 10px 18px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 500;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.2s, transform 0.2s;
+    pointer-events: none;
+    z-index: 999;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 600px) {
+    header { padding: 1rem; }
+    main { padding: 1rem; }
+    nav { padding: 0 0.5rem; }
+    nav button { padding: 0.75rem 0.875rem; font-size: 13px; }
+    .turno-grid { grid-template-columns: repeat(5, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+    <polyline points="9 22 9 12 15 12 15 22"/>
+  </svg>
+  <h1>Gestión del Centro</h1>
+  <span id="fecha-header"></span>
+</header>
+
+<nav>
+  <button class="active" onclick="showSection('calendario', this)">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="2" width="14" height="13" rx="1.5"/><path d="M1 6h14M5 1v3M11 1v3"/></svg>
+    Calendario
+  </button>
+  <button onclick="showSection('protocolos', this)">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 2h8a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z"/><path d="M5.5 6.5h5M5.5 9h5M5.5 11.5h3"/></svg>
+    Protocolos
+  </button>
+  <button onclick="showSection('incidencias', this)">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2L1 14h14L8 2z"/><path d="M8 9V6M8 11.5v.5"/></svg>
+    Incidencias
+  </button>
+  <button onclick="showSection('personal', this)">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3.314 2.686-6 6-6s6 2.686 6 6"/></svg>
+    Personal
+  </button>
+</nav>
+
+<main>
+
+<!-- CALENDARIO -->
+<section id="calendario" class="section active">
+  <div class="section-header">
+    <h2>Calendario escolar</h2>
+    <p>Gestiona festivos, eventos y reuniones del curso</p>
+  </div>
+
+  <div class="card">
+    <div class="cal-nav">
+      <button onclick="cambiarMes(-1)">&#8592;</button>
+      <h3 id="cal-titulo"></h3>
+      <button onclick="cambiarMes(1)">&#8594;</button>
+    </div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:var(--red-bg);border:1px solid var(--red-text)"></div> Festivo</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--blue-bg);border:1px solid var(--blue-border)"></div> Evento</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--amber-bg);border:1px solid #ef9f27"></div> Reunión</div>
+    </div>
+    <div class="cal-grid" id="cal-grid"></div>
+
+    <div class="add-evento-form">
+      <input type="date" id="ev-fecha" style="flex:0 0 150px">
+      <input type="text" id="ev-nombre" placeholder="Nombre del evento" style="flex:1;min-width:140px">
+      <select id="ev-tipo" style="flex:0 0 120px">
+        <option value="evento">Evento</option>
+        <option value="festivo">Festivo</option>
+        <option value="reunion">Reunión</option>
+      </select>
+      <button onclick="agregarEvento()">Añadir</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Próximos eventos</h3>
+    <ul class="event-list" id="event-list">
+      <li><span class="text-ter" style="font-size:13px;color:var(--text-ter)">No hay eventos registrados aún.</span></li>
+    </ul>
+  </div>
+</section>
+
+<!-- PROTOCOLOS -->
+<section id="protocolos" class="section">
+  <div class="section-header">
+    <h2>Protocolos y normativa</h2>
+    <p>Guías de actuación ante las situaciones más frecuentes</p>
+  </div>
+
+  <div class="protocol-card">
+    <div class="protocol-header" onclick="toggleProtocol(this)">
+      <div class="protocol-icon" style="background:var(--red-bg)">
+        <svg viewBox="0 0 16 16" fill="none" stroke="var(--red-text)" stroke-width="1.5"><path d="M8 2L1 14h14L8 2z"/><path d="M8 9V6M8 12v.5"/></svg>
+      </div>
+      <h3>Accidente o emergencia médica de un alumno</h3>
+      <span class="chevron">&#9660;</span>
+    </div>
+    <div class="protocol-body">
+      <ol>
+        <li>Mantener la calma y evaluar la gravedad de la situación.</li>
+        <li>Avisar a la persona responsable de primeros auxilios del centro.</li>
+        <li>Si es grave, llamar al 112 de inmediato.</li>
+        <li>Notificar a dirección y registrar la incidencia.</li>
+        <li>Contactar con la familia lo antes posible.</li>
+        <li>Cumplimentar el parte de accidente escolar en el plazo de 24 h.</li>
+      </ol>
+      <div class="nota nota-info">El parte de accidente debe enviarse a la Conselleria antes de que transcurran 24 horas del hecho.</div>
+    </div>
+  </div>
+
+  <div class="protocol-card">
+    <div class="protocol-header" onclick="toggleProtocol(this)">
+      <div class="protocol-icon" style="background:var(--amber-bg)">
+        <svg viewBox="0 0 16 16" fill="none" stroke="var(--amber-text)" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><path d="M8 5v3M8 10v.5"/></svg>
+      </div>
+      <h3>Conflicto entre alumnos / situación de acoso</h3>
+      <span class="chevron">&#9660;</span>
+    </div>
+    <div class="protocol-body">
+      <ol>
+        <li>Separar a los implicados y garantizar su seguridad.</li>
+        <li>Escuchar por separado a cada parte sin emitir juicios previos.</li>
+        <li>Informar al tutor o tutora del grupo.</li>
+        <li>Si hay indicios de acoso, activar el protocolo PREVI de la Conselleria.</li>
+        <li>Reunirse con las familias de todas las partes implicadas.</li>
+        <li>Registrar todo por escrito y hacer seguimiento semanal.</li>
+      </ol>
+      <div class="nota nota-warning">Si se sospecha acoso escolar, la comunicación a la Inspección es obligatoria en un plazo máximo de 24 h.</div>
+    </div>
+  </div>
+
+  <div class="protocol-card">
+    <div class="protocol-header" onclick="toggleProtocol(this)">
+      <div class="protocol-icon" style="background:var(--blue-bg)">
+        <svg viewBox="0 0 16 16" fill="none" stroke="var(--blue-text)" stroke-width="1.5"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M5 7h6M5 10h4"/></svg>
+      </div>
+      <h3>Ausencia no justificada de un docente</h3>
+      <span class="chevron">&#9660;</span>
+    </div>
+    <div class="protocol-body">
+      <ol>
+        <li>Verificar si hay comunicación previa del docente.</li>
+        <li>Consultar el cuadrante de guardias y asignar cobertura.</li>
+        <li>Notificar al docente ausente si no ha avisado.</li>
+        <li>Si la ausencia se prolonga, contactar con la Conselleria para solicitar sustituto.</li>
+        <li>Registrar en el libro de incidencias del centro.</li>
+      </ol>
+      <div class="nota nota-info">Las ausencias deben comunicarse con la mayor antelación posible. Sin justificación, se descuenta retribución según normativa.</div>
+    </div>
+  </div>
+
+  <div class="protocol-card">
+    <div class="protocol-header" onclick="toggleProtocol(this)">
+      <div class="protocol-icon" style="background:var(--teal-bg)">
+        <svg viewBox="0 0 16 16" fill="none" stroke="var(--teal-text)" stroke-width="1.5"><circle cx="8" cy="6" r="3"/><path d="M2 14c0-3 2.686-5 6-5s6 2 6 5"/></svg>
+      </div>
+      <h3>Recogida de alumno por persona no autorizada</h3>
+      <span class="chevron">&#9660;</span>
+    </div>
+    <div class="protocol-body">
+      <ol>
+        <li>Solicitar identificación (DNI) a la persona que viene a recoger.</li>
+        <li>Verificar que figura en la lista de personas autorizadas del expediente del alumno.</li>
+        <li>Si no está autorizada, no entregar al alumno en ningún caso.</li>
+        <li>Contactar de inmediato con los tutores legales del menor.</li>
+        <li>Si hay sospecha de peligro, llamar al 112.</li>
+      </ol>
+      <div class="nota nota-warning">En caso de orden de alejamiento o custodia exclusiva, tener copia actualizada del auto judicial en el expediente.</div>
+    </div>
+  </div>
+
+  <div class="protocol-card">
+    <div class="protocol-header" onclick="toggleProtocol(this)">
+      <div class="protocol-icon" style="background:var(--green-bg)">
+        <svg viewBox="0 0 16 16" fill="none" stroke="var(--green-text)" stroke-width="1.5"><path d="M3 8l4 4 6-8"/></svg>
+      </div>
+      <h3>Inicio y fin de curso — tareas de dirección</h3>
+      <span class="chevron">&#9660;</span>
+    </div>
+    <div class="protocol-body">
+      <ol>
+        <li>Revisar y actualizar el PEC, PGA y NOF antes del inicio.</li>
+        <li>Asignar tutorías y elaborar el horario general del centro.</li>
+        <li>Convocar la primera reunión del Claustro y el Consejo Escolar.</li>
+        <li>Comunicar el calendario escolar a las familias en el primer día lectivo.</li>
+        <li>Supervisar la apertura de expedientes de nuevos alumnos.</li>
+        <li>Coordinar con el SPE y el orientador/a las intervenciones prioritarias.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- INCIDENCIAS -->
+<section id="incidencias" class="section">
+  <div class="section-header">
+    <h2>Registro de incidencias</h2>
+    <p>Registra y haz seguimiento de los partes del centro</p>
+  </div>
+
+  <div class="card">
+    <h3>Nueva incidencia</h3>
+    <div class="form-row" style="margin-top:0.75rem">
+      <div class="form-group">
+        <label>Fecha</label>
+        <input type="date" id="inc-fecha">
+      </div>
+      <div class="form-group">
+        <label>Alumno/a implicado/a</label>
+        <input type="text" id="inc-alumno" placeholder="Nombre del alumno/a">
+      </div>
+      <div class="form-group">
+        <label>Tipo</label>
+        <select id="inc-tipo">
+          <option>Conducta disruptiva</option>
+          <option>Conflicto entre alumnos</option>
+          <option>Accidente / lesión</option>
+          <option>Absentismo</option>
+          <option>Daños materiales</option>
+          <option>Otro</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Gravedad</label>
+        <select id="inc-gravedad">
+          <option value="baja">Baja</option>
+          <option value="media">Media</option>
+          <option value="alta">Alta</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Docente que reporta</label>
+      <input type="text" id="inc-docente" placeholder="Nombre del docente">
+    </div>
+    <div class="form-group">
+      <label>Descripción</label>
+      <textarea id="inc-desc" placeholder="Describe brevemente lo ocurrido..."></textarea>
+    </div>
+    <div class="form-group">
+      <label>Medida adoptada</label>
+      <input type="text" id="inc-medida" placeholder="Ej: Llamada a familia, parte de conducta...">
+    </div>
+    <div style="display:flex;gap:8px;margin-top:0.5rem">
+      <button class="btn-primary" onclick="registrarIncidencia()">Registrar incidencia</button>
+      <button class="btn-secondary" onclick="limpiarFormInc()">Limpiar</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:1rem">
+      <h3 style="flex:1">Incidencias registradas</h3>
+      <select id="filtro-status" onchange="renderIncidencias()" style="font-size:12px;padding:4px 8px;border-radius:6px;border:0.5px solid var(--border-med);background:var(--bg-sec);color:var(--text)">
+        <option value="">Todas</option>
+        <option value="abierta">Abiertas</option>
+        <option value="resuelta">Resueltas</option>
+        <option value="derivada">Derivadas</option>
+      </select>
+      <button onclick="exportarCSV()" style="font-size:12px;padding:4px 10px;border-radius:6px;border:0.5px solid var(--border-med);background:var(--bg-sec);color:var(--text-sec);cursor:pointer">Exportar CSV</button>
+    </div>
+    <div style="overflow-x:auto">
+      <table class="incidencias-table">
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Alumno/a</th>
+            <th>Tipo</th>
+            <th>Gravedad</th>
+            <th>Docente</th>
+            <th>Estado</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="inc-tbody">
+          <tr><td colspan="7" class="empty-state">No hay incidencias registradas aún.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- PERSONAL -->
+<section id="personal" class="section">
+  <div class="section-header">
+    <h2>Personal docente</h2>
+    <p>Directorio, guardias y control de sustituciones</p>
+  </div>
+
+  <div class="tabs-inner">
+    <button class="tab-btn active" onclick="showTab('tab-directorio', this)">Directorio</button>
+    <button class="tab-btn" onclick="showTab('tab-guardias', this)">Guardias semanales</button>
+    <button class="tab-btn" onclick="showTab('tab-sustituciones', this)">Sustituciones</button>
+  </div>
+
+  <div id="tab-directorio" class="tab-content active">
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:1rem">
+        <input type="text" id="buscar-docente" placeholder="Buscar docente..." oninput="filtrarDocentes()" style="flex:1;padding:7px 12px;border-radius:7px;border:0.5px solid var(--border-med);background:var(--bg-sec);font-size:13px;color:var(--text);outline:none">
+        <button class="btn-primary" style="font-size:13px;padding:7px 14px" onclick="mostrarFormDocente()">+ Añadir</button>
+      </div>
+      <ul class="docente-list" id="docente-list"></ul>
+    </div>
+    <div class="card" id="form-docente-card" style="display:none">
+      <h3>Añadir docente</h3>
+      <div class="form-row" style="margin-top:0.75rem">
+        <div class="form-group"><label>Nombre completo</label><input type="text" id="d-nombre" placeholder="Nombre Apellidos"></div>
+        <div class="form-group"><label>Especialidad</label><input type="text" id="d-cargo" placeholder="Ej: Inglés, Música..."></div>
+        <div class="form-group"><label>Teléfono</label><input type="tel" id="d-tel" placeholder="6xx xxx xxx"></div>
+        <div class="form-group"><label>Email</label><input type="email" id="d-email" placeholder="correo@centro.es"></div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn-primary" onclick="agregarDocente()">Guardar</button>
+        <button class="btn-secondary" onclick="document.getElementById('form-docente-card').style.display='none'">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-guardias" class="tab-content">
+    <div class="card">
+      <p style="font-size:13px;color:var(--text-sec);margin-bottom:1rem">Cuadro de guardias de la semana actual. Haz clic en una celda para modificar.</p>
+      <div class="turno-grid">
+        <div class="turno-header">Lunes</div>
+        <div class="turno-header">Martes</div>
+        <div class="turno-header">Miércoles</div>
+        <div class="turno-header">Jueves</div>
+        <div class="turno-header">Viernes</div>
+        <div class="turno-header">Sáb.</div>
+        <div class="turno-header">Dom.</div>
+      </div>
+      <div id="guardias-grid"></div>
+    </div>
+  </div>
+
+  <div id="tab-sustituciones" class="tab-content">
+    <div class="card">
+      <h3>Registro de sustituciones</h3>
+      <div class="form-row" style="margin-top:0.75rem">
+        <div class="form-group"><label>Fecha</label><input type="date" id="sust-fecha"></div>
+        <div class="form-group"><label>Docente ausente</label><input type="text" id="sust-ausente" placeholder="Nombre"></div>
+        <div class="form-group"><label>Sustituto/a</label><input type="text" id="sust-sustituto" placeholder="Nombre o 'guardia'"></div>
+        <div class="form-group"><label>Causa</label>
+          <select id="sust-causa">
+            <option>Enfermedad</option>
+            <option>Formación</option>
+            <option>Asunto propio</option>
+            <option>Baja maternal/paternal</option>
+            <option>Otro</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn-primary" onclick="registrarSustitucion()">Registrar</button>
+    </div>
+    <div class="card">
+      <h3>Historial de sustituciones</h3>
+      <ul class="docente-list" id="sust-list">
+        <li style="font-size:13px;color:var(--text-ter);padding:1rem 0">No hay sustituciones registradas.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const hoy = new Date();
+document.getElementById('fecha-header').textContent = hoy.toLocaleDateString('es-ES', {weekday:'long', day:'numeric', month:'long'});
+
+let calMes = hoy.getMonth();
+let calAnio = hoy.getFullYear();
+let eventos = JSON.parse(localStorage.getItem('gc_eventos') || '[]');
+let incidencias = JSON.parse(localStorage.getItem('gc_incidencias') || '[]');
+let docentes = JSON.parse(localStorage.getItem('gc_docentes') || JSON.stringify([
+  {id:1, nombre:'Ana Martínez', cargo:'Tutora 1º', tel:'612 345 678', email:'ana.martinez@ceip.es', color:'blue'},
+  {id:2, nombre:'Carlos Ruiz', cargo:'Matemáticas', tel:'623 456 789', email:'carlos.ruiz@ceip.es', color:'teal'},
+  {id:3, nombre:'Laura Sánchez', cargo:'Inglés', tel:'634 567 890', email:'laura.sanchez@ceip.es', color:'green'},
+  {id:4, nombre:'Miguel Torres', cargo:'Educación Física', tel:'645 678 901', email:'miguel.torres@ceip.es', color:'amber'},
+]));
+let sustituciones = JSON.parse(localStorage.getItem('gc_sustituciones') || '[]');
+
+function guardar() {
+  localStorage.setItem('gc_eventos', JSON.stringify(eventos));
+  localStorage.setItem('gc_incidencias', JSON.stringify(incidencias));
+  localStorage.setItem('gc_docentes', JSON.stringify(docentes));
+  localStorage.setItem('gc_sustituciones', JSON.stringify(sustituciones));
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function showSection(id, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+  if (id === 'personal') renderDocentes();
+}
+
+function showTab(id, btn) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+  if (id === 'tab-guardias') renderGuardias();
+}
+
+function cambiarMes(d) {
+  calMes += d;
+  if (calMes > 11) { calMes = 0; calAnio++; }
+  if (calMes < 0) { calMes = 11; calAnio--; }
+  renderCal();
+}
+
+function renderCal() {
+  const meses = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  document.getElementById('cal-titulo').textContent = meses[calMes] + ' ' + calAnio;
+  const grid = document.getElementById('cal-grid');
+  const dias = ['L','M','X','J','V','S','D'];
+  let html = dias.map(d => `<div class="cal-day-name">${d}</div>`).join('');
+  const primer = new Date(calAnio, calMes, 1);
+  let inicio = primer.getDay() === 0 ? 6 : primer.getDay() - 1;
+  for (let i = 0; i < inicio; i++) html += `<div class="cal-day empty"></div>`;
+  const total = new Date(calAnio, calMes+1, 0).getDate();
+  for (let d = 1; d <= total; d++) {
+    const fecha = `${calAnio}-${String(calMes+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const evDia = eventos.filter(e => e.fecha === fecha);
+    let cls = 'cal-day';
+    if (d === hoy.getDate() && calMes === hoy.getMonth() && calAnio === hoy.getFullYear()) cls += ' today';
+    if (evDia.some(e => e.tipo === 'festivo')) cls += ' festivo';
+    else if (evDia.some(e => e.tipo === 'reunion')) cls += ' reunion';
+    else if (evDia.length) cls += ' evento';
+    html += `<div class="${cls}"><span class="num">${d}</span></div>`;
+  }
+  grid.innerHTML = html;
+  renderEventList();
+}
+
+function renderEventList() {
+  const ul = document.getElementById('event-list');
+  const hoyStr = hoy.toISOString().slice(0,10);
+  const futuros = eventos.filter(e => e.fecha >= hoyStr).sort((a,b) => a.fecha.localeCompare(b.fecha));
+  if (!futuros.length) { ul.innerHTML = '<li><span style="font-size:13px;color:var(--text-ter)">No hay eventos próximos.</span></li>'; return; }
+  ul.innerHTML = futuros.map((e,i) => {
+    const idx = eventos.indexOf(e);
+    return `<li>
+      <span class="event-badge badge-${e.tipo}">${e.tipo}</span>
+      <span style="font-size:13px;font-weight:500">${e.fecha}</span>
+      <span style="font-size:13px;color:var(--text-sec)">${e.nombre}</span>
+      <button class="del" onclick="borrarEvento(${idx})">&#10005;</button>
+    </li>`;
+  }).join('');
+}
+
+function agregarEvento() {
+  const fecha = document.getElementById('ev-fecha').value;
+  const nombre = document.getElementById('ev-nombre').value.trim();
+  const tipo = document.getElementById('ev-tipo').value;
+  if (!fecha || !nombre) { toast('Rellena fecha y nombre'); return; }
+  eventos.push({fecha, nombre, tipo});
+  guardar();
+  document.getElementById('ev-nombre').value = '';
+  renderCal();
+  toast('Evento añadido');
+}
+
+function borrarEvento(i) {
+  eventos.splice(i, 1);
+  guardar();
+  renderCal();
+}
+
+function toggleProtocol(header) {
+  header.classList.toggle('open');
+  header.nextElementSibling.classList.toggle('open');
+}
+
+function registrarIncidencia() {
+  const fecha = document.getElementById('inc-fecha').value || hoy.toISOString().slice(0,10);
+  const alumno = document.getElementById('inc-alumno').value.trim();
+  if (!alumno) { toast('Indica el nombre del alumno/a'); return; }
+  incidencias.push({
+    id: Date.now(),
+    fecha,
+    alumno,
+    tipo: document.getElementById('inc-tipo').value,
+    gravedad: document.getElementById('inc-gravedad').value,
+    docente: document.getElementById('inc-docente').value.trim(),
+    desc: document.getElementById('inc-desc').value.trim(),
+    medida: document.getElementById('inc-medida').value.trim(),
+    estado: 'abierta'
+  });
+  guardar();
+  limpiarFormInc();
+  renderIncidencias();
+  toast('Incidencia registrada');
+}
+
+function limpiarFormInc() {
+  ['inc-fecha','inc-alumno','inc-docente','inc-desc','inc-medida'].forEach(id => document.getElementById(id).value = '');
+}
+
+function renderIncidencias() {
+  const filtro = document.getElementById('filtro-status').value;
+  const lista = filtro ? incidencias.filter(i => i.estado === filtro) : incidencias;
+  const tbody = document.getElementById('inc-tbody');
+  if (!lista.length) { tbody.innerHTML = '<tr><td colspan="7" class="empty-state">No hay incidencias.</td></tr>'; return; }
+  tbody.innerHTML = lista.map(i => `
+    <tr>
+      <td>${i.fecha}</td>
+      <td style="font-weight:500;color:var(--text)">${i.alumno}</td>
+      <td>${i.tipo}</td>
+      <td class="severity-${i.gravedad}">${i.gravedad.charAt(0).toUpperCase()+i.gravedad.slice(1)}</td>
+      <td>${i.docente || '—'}</td>
+      <td>
+        <select class="status-badge status-${i.estado}" onchange="cambiarEstado(${i.id}, this.value)" style="border:none;background:transparent;font-size:11px;font-weight:500;cursor:pointer;padding:2px 4px;color:inherit">
+          <option value="abierta" ${i.estado==='abierta'?'selected':''}>Abierta</option>
+          <option value="resuelta" ${i.estado==='resuelta'?'selected':''}>Resuelta</option>
+          <option value="derivada" ${i.estado==='derivada'?'selected':''}>Derivada</option>
+        </select>
+      </td>
+      <td><button onclick="borrarIncidencia(${i.id})" style="background:none;border:none;cursor:pointer;color:var(--text-ter);font-size:13px;padding:2px 6px;border-radius:4px">&#10005;</button></td>
+    </tr>`).join('');
+}
+
+function cambiarEstado(id, estado) {
+  const inc = incidencias.find(i => i.id === id);
+  if (inc) { inc.estado = estado; guardar(); renderIncidencias(); }
+}
+
+function borrarIncidencia(id) {
+  incidencias = incidencias.filter(i => i.id !== id);
+  guardar();
+  renderIncidencias();
+}
+
+function exportarCSV() {
+  if (!incidencias.length) { toast('No hay datos para exportar'); return; }
+  const cab = ['Fecha','Alumno','Tipo','Gravedad','Docente','Estado','Descripción','Medida'];
+  const rows = incidencias.map(i => [i.fecha,i.alumno,i.tipo,i.gravedad,i.docente,i.estado,i.desc,i.medida].map(v => `"${(v||'').replace(/"/g,'""')}"`));
+  const csv = [cab, ...rows].map(r => r.join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = 'incidencias.csv';
+  a.click();
+}
+
+const colores = {blue:'#e6f1fb',teal:'#e1f5ee',green:'#eaf3de',amber:'#faeeda',red:'#fcebeb',purple:'#eeedfe'};
+const textColores = {blue:'#0c447c',teal:'#0f6e56',green:'#3b6d11',amber:'#854f0b',red:'#a32d2d',purple:'#3c3489'};
+const coloOpciones = ['blue','teal','green','amber','red','purple'];
+
+function renderDocentes(filtro='') {
+  const ul = document.getElementById('docente-list');
+  const lista = filtro ? docentes.filter(d => d.nombre.toLowerCase().includes(filtro.toLowerCase()) || d.cargo.toLowerCase().includes(filtro.toLowerCase())) : docentes;
+  if (!lista.length) { ul.innerHTML = '<li style="font-size:13px;color:var(--text-ter);padding:1rem 0">Sin resultados.</li>'; return; }
+  ul.innerHTML = lista.map(d => {
+    const initials = d.nombre.split(' ').slice(0,2).map(p => p[0]).join('').toUpperCase();
+    const bg = colores[d.color] || colores.blue;
+    const tc = textColores[d.color] || textColores.blue;
+    return `<li class="docente-item">
+      <div class="avatar" style="background:${bg};color:${tc}">${initials}</div>
+      <div class="docente-info">
+        <div class="nombre">${d.nombre}</div>
+        <div class="cargo">${d.cargo} &nbsp;·&nbsp; ${d.tel} &nbsp;·&nbsp; ${d.email}</div>
+      </div>
+      <span class="docente-status" style="background:${bg};color:${tc}">Activo</span>
+    </li>`;
+  }).join('');
+}
+
+function filtrarDocentes() {
+  renderDocentes(document.getElementById('buscar-docente').value);
+}
+
+function mostrarFormDocente() {
+  document.getElementById('form-docente-card').style.display = 'block';
+}
+
+function agregarDocente() {
+  const nombre = document.getElementById('d-nombre').value.trim();
+  if (!nombre) { toast('El nombre es obligatorio'); return; }
+  docentes.push({
+    id: Date.now(),
+    nombre,
+    cargo: document.getElementById('d-cargo').value.trim() || '—',
+    tel: document.getElementById('d-tel').value.trim() || '—',
+    email: document.getElementById('d-email').value.trim() || '—',
+    color: coloOpciones[docentes.length % coloOpciones.length]
+  });
+  guardar();
+  ['d-nombre','d-cargo','d-tel','d-email'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('form-docente-card').style.display = 'none';
+  renderDocentes();
+  toast('Docente añadido');
+}
+
+const turnos = ['Guardia 1ª hora','Guardia recreo','Guardia comedor','Guardia tarde'];
+function renderGuardias() {
+  const dias = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sáb.','Dom.'];
+  const grid = document.getElementById('guardias-grid');
+  let html = '';
+  turnos.forEach(turno => {
+    html += `<div style="display:contents">`;
+    dias.forEach((dia, di) => {
+      const key = `guardia_${turno}_${di}`;
+      const val = localStorage.getItem(key) || '';
+      const cls = val ? 'turno-cell guardia' : (di >= 5 ? 'turno-cell libre' : 'turno-cell');
+      html += `<div class="${cls}" onclick="editarGuardia('${key}', this)">
+        <div class="nombre" style="font-size:10px;color:var(--text-ter);margin-bottom:2px">${turno}</div>
+        <div style="font-size:11px;font-weight:500">${val || (di >= 5 ? '' : '—')}</div>
+      </div>`;
+    });
+    html += `</div>`;
+  });
+  grid.innerHTML = html;
+}
+
+function editarGuardia(key, cell) {
+  const actual = localStorage.getItem(key) || '';
+  const nuevo = prompt('Docente asignado/a (deja vacío para liberar):', actual);
+  if (nuevo === null) return;
+  if (nuevo.trim()) { localStorage.setItem(key, nuevo.trim()); }
+  else { localStorage.removeItem(key); }
+  renderGuardias();
+}
+
+function registrarSustitucion() {
+  const fecha = document.getElementById('sust-fecha').value || hoy.toISOString().slice(0,10);
+  const ausente = document.getElementById('sust-ausente').value.trim();
+  if (!ausente) { toast('Indica el docente ausente'); return; }
+  sustituciones.push({
+    fecha,
+    ausente,
+    sustituto: document.getElementById('sust-sustituto').value.trim() || 'Pendiente',
+    causa: document.getElementById('sust-causa').value
+  });
+  guardar();
+  ['sust-fecha','sust-ausente','sust-sustituto'].forEach(id => document.getElementById(id).value = '');
+  renderSustituciones();
+  toast('Sustitución registrada');
+}
+
+function renderSustituciones() {
+  const ul = document.getElementById('sust-list');
+  if (!sustituciones.length) { ul.innerHTML = '<li style="font-size:13px;color:var(--text-ter);padding:1rem 0">No hay sustituciones registradas.</li>'; return; }
+  ul.innerHTML = sustituciones.slice().reverse().map(s => `
+    <li class="docente-item">
+      <div style="font-size:12px;color:var(--text-ter);min-width:80px">${s.fecha}</div>
+      <div class="docente-info">
+        <div class="nombre">${s.ausente} <span style="font-weight:400;color:var(--text-sec)">→ ${s.sustituto}</span></div>
+        <div class="cargo">${s.causa}</div>
+      </div>
+    </li>`).join('');
+}
+
+document.getElementById('inc-fecha').value = hoy.toISOString().slice(0,10);
+document.getElementById('ev-fecha').value = hoy.toISOString().slice(0,10);
+renderCal();
+renderIncidencias();
+renderDocentes();
+</script>
+</body>
+</html>
